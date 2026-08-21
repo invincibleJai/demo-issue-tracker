@@ -11,6 +11,7 @@ import {
   type DragOverEvent,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
+import { Plus, Loader2 } from "lucide-react";
 import type { Issue, Status } from "@/lib/types";
 import { STATUSES } from "@/lib/types";
 import Column from "./Column";
@@ -72,14 +73,6 @@ export default function Board() {
     setIssues((prev) => [...prev, created]);
   }
 
-  async function handleStatusChange(id: string, status: Status) {
-    const updated = await api<Issue>(`/api/issues/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    });
-    setIssues((prev) => prev.map((i) => (i.id === id ? updated : i)));
-  }
-
   function handleDragOver(event: DragOverEvent) {
     const { active, over } = event;
     if (!over) return;
@@ -125,19 +118,33 @@ export default function Board() {
 
   return (
     <>
-      <form className="new-issue" onSubmit={handleAdd}>
+      {/* New issue form */}
+      <form onSubmit={handleAdd} className="mb-6 flex gap-3">
         <input
+          type="text"
           placeholder="Add a new issue..."
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm shadow-sm transition-all focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-0 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500"
         />
-        <button type="submit" disabled={!title.trim()}>
-          Add
+        <button
+          type="submit"
+          disabled={!title.trim()}
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600 disabled:hover:shadow-sm dark:focus:ring-offset-gray-950"
+        >
+          <Plus className="h-4 w-4" />
+          Add Issue
         </button>
       </form>
 
+      {/* Board */}
       {loading ? (
-        <div className="empty">Loading...</div>
+        <div className="flex items-center justify-center py-24">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mx-auto mb-4" />
+            <p className="text-sm text-gray-500 dark:text-gray-400">Loading issues...</p>
+          </div>
+        </div>
       ) : (
         <DndContext
           sensors={sensors}
@@ -145,15 +152,9 @@ export default function Board() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="board">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STATUSES.map((s) => (
-              <Column
-                key={s.key}
-                status={s.key}
-                label={s.label}
-                issues={byStatus[s.key]}
-                onStatusChange={handleStatusChange}
-              />
+              <Column key={s.key} status={s.key} issues={byStatus[s.key]} />
             ))}
           </div>
         </DndContext>
